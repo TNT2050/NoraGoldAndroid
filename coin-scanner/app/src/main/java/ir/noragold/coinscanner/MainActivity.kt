@@ -388,45 +388,79 @@ class MainActivity : AppCompatActivity() {
     private fun checkForUpdate() {
         Toast.makeText(this, "در حال بررسی نسخه جدید...", Toast.LENGTH_SHORT).show()
         Thread {
-            var connection: HttpURLConnection? = null
             try {
-                connection = (URL("https://api.github.com/repos/TNT2050/NoraGoldAndroid/releases/latest").openConnection() as HttpURLConnection).apply {
-                    connectTimeout = 12000
-                    readTimeout = 12000
-                    setRequestProperty("Accept", "application/vnd.github+json")
-                    setRequestProperty("User-Agent", "NoraGoldCoinScanner")
-                }
-                val body = connection.inputStream.bufferedReader().use { it.readText() }
-                val release = org.json.JSONObject(body)
-                val tag = release.optString("tag_name", "")
-                val match = Regex("coin-scanner-v([0-9]+\\.[0-9]+)").find(tag)
-                val latestVersion = match?.groupValues?.get(1)
-                val assets = release.optJSONArray("assets")
+                var latestVersion: String? = null
                 var apkUrl: String? = null
-                if (assets != null) {
-                    for (i in 0 until assets.length()) {
-                        val asset = assets.getJSONObject(i)
-                        if (asset.optString("name").endsWith(".apk", true)) {
-                            apkUrl = asset.optString("browser_download_url")
-                            break
-                        }
+                var apiError = "نامشخص"
+
+                // Primary source: GitHub Releases API
+                try {
+                    val connection = (URL("https://api.github.com/repos/TNT2050/NoraGoldAndroid/releases/latest").openConnection() as HttpURLConnection).apply {
+                        connectTimeout = 10000
+                        readTimeout = 10000
+                        setRequestProperty("Accept", "application/vnd.github+json")
+                        setRequestProperty("User-Agent", "NoraGoldCoinScanner")
                     }
+                    try {
+                        val code = connection.responseCode
+                        if (code !in 200..299) throw java.io.IOException("HTTP " + code)
+                        val release = org.json.JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
+                        latestVersion = Regex("coin-scanner-v([0-9]+\\.[0-9]+)")
+                            .find(release.optString("tag_name", ""))?.groupValues?.get(1)
+                        val assets = release.optJSONArray("assets")
+                        if (assets != null) for (i in 0 until assets.length()) {
+                            val asset = assets.getJSONObject(i)
+                            if (asset.optString("name").endsWith(".apk", true)) {
+                                apkUrl = asset.optString("browser_download_url")
+                                break
+                            }
+                        }
+                    } finally { connection.disconnect() }
+                } catch (e: Exception) {
+                    apiError = e.javaClass.simpleName + ": " + (e.message ?: "خطای شبکه")
                 }
+
+                // Fallback source: lightweight manifest on raw.githubusercontent.com
+                if (latestVersion.isNullOrBlank() || apkUrl.isNullOrBlank()) {
+                    val fallback = (URL("https://raw.githubusercontent.com/TNT2050/NoraGoldAndroid/coin-scanner-v1/update.json").openConnection() as HttpURLConnection).apply {
+                        connectTimeout = 10000
+                        readTimeout = 10000
+                        setRequestProperty("User-Agent", "NoraGoldCoinScanner")
+                        setRequestProperty("Cache-Control", "no-cache")
+                    }
+                    try {
+                        val code = fallback.responseCode
+                        if (code !in 200..299) throw java.io.IOException("HTTP " + code)
+                        val manifest = org.json.JSONObject(fallback.inputStream.bufferedReader().use { it.readText() })
+                        latestVersion = manifest.optString("version", "")
+                        apkUrl = manifest.optString("apk_url", "")
+                    } finally { fallback.disconnect() }
+                }
+
+                val version = latestVersion
+                val downloadUrl = apkUrl
                 runOnUiThread {
-                    if (latestVersion != null && apkUrl != null && compareVersions(latestVersion, BuildConfig.VERSION_NAME) > 0) {
+                    if (!version.isNullOrBlank() && !downloadUrl.isNullOrBlank() &&
+                        android.util.Patterns.WEB_URL.matcher(downloadUrl).matches() &&
+                        compareVersions(version, BuildConfig.VERSION_NAME) > 0) {
                         androidx.appcompat.app.AlertDialog.Builder(this)
                             .setTitle("نسخه جدید نورا گلد")
-                            .setMessage("نسخه " + latestVersion + " آماده دانلود است. نسخه فعلی: " + BuildConfig.VERSION_NAME)
+                            .setMessage("نسخه " + version + " آماده دانلود است. نسخه فعلی: " + BuildConfig.VERSION_NAME)
                             .setNegativeButton("بعداً", null)
-                            .setPositiveButton("دانلود و نصب") { _, _ -> downloadUpdate(apkUrl!!) }
+                            .setPositiveButton("دانلود و نصب") { _, _ -> downloadUpdate(downloadUrl) }
                             .show()
-                    } else {
+                    } else if (!version.isNullOrBlank() && compareVersions(version, BuildConfig.VERSION_NAME) <= 0) {
                         Toast.makeText(this, "برنامه به‌روز است؛ نسخه فعلی " + BuildConfig.VERSION_NAME, Toast.LENGTH_LONG).show()
+                    } else {
+                        Toast.makeText(this, "اطلاعات نسخه معتبر دریافت نشد.", Toast.LENGTH_LONG).show()
                     }
                 }
             } catch (e: Exception) {
-                runOnUiThread { Toast.makeText(this, "بررسی به‌روزرسانی ناموفق بود. اتصال اینترنت را بررسی کن.", Toast.LENGTH_LONG).show() }
-            } finally { connection?.disconnect() }
+                val detail = e.javaClass.simpleName + ": " + (e.message ?: "خطای نامشخص")
+                runOnUiThread {
+                    Toast.makeText(this, "دسترسی به سرور به‌روزرسانی برقرار نشد (" + detail + ").", Toast.LENGTH_LONG).show()
+                }
+            }
         }.start()
     }
 
