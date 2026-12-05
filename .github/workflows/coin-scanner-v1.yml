@@ -1,8 +1,8 @@
-name: Coin Scanner Android V1
+name: NORA GOLD COIN SCANNER Android V2
 
 on:
   push:
-    branches: [ "coin-scanner-v1" ]
+    branches: [ "coin-scanner-v2" ]
     paths:
       - "coin-scanner/**"
       - ".github/workflows/coin-scanner-v1.yml"
@@ -25,19 +25,19 @@ jobs:
         with:
           gradle-version: "8.9"
       - name: Build debug APK
-        run: gradle -p coin-scanner :app:assembleDebug
+        run: gradle -p coin-scanner :app:assembleDebug -PCOIN_API_BASE_URL="${{ secrets.COIN_API_BASE_URL }}"
       - name: Prepare release APK
-        run: cp coin-scanner/app/build/outputs/apk/debug/app-debug.apk coin-scanner/app/build/outputs/apk/debug/NORA-GOLD-COIN-SCANNER-1.13.apk
+        run: cp coin-scanner/app/build/outputs/apk/debug/app-debug.apk coin-scanner/app/build/outputs/apk/debug/NORA-GOLD-COIN-SCANNER-2.0.apk
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: NORA-GOLD-COIN-SCANNER-V1-debug
+          name: NORA-GOLD-COIN-SCANNER-V2-debug
           path: coin-scanner/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
       - name: Publish in-app update
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: coin-scanner-v1.13-build${{ github.run_number }}
-          name: NORA GOLD COIN SCANNER 1.13
+          tag_name: coin-scanner-v2.0-build${{ github.run_number }}
+          name: NORA GOLD COIN SCANNER 2.0
           make_latest: true
           files: coin-scanner/app/build/outputs/apk/debug/NORA-GOLD-COIN-SCANNER-1.13.apk
