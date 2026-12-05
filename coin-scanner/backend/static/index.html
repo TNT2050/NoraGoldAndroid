@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NORA GOLD COIN SCANNER</title>
+<style>
+:root{color-scheme:dark;--gold:#c69a35;--bg:#101010;--panel:#1b1b1b;--muted:#b9b2a4}
+*{box-sizing:border-box}body{font-family:Tahoma,sans-serif;background:var(--bg);margin:0;padding:16px;color:#f5f1e8}
+.card{background:var(--panel);border:1px solid #3b321e;border-radius:14px;padding:16px;max-width:520px;margin:0 auto 16px}
+h1{text-align:center;color:var(--gold);font-size:21px}label{display:block;margin:12px 0 5px;font-weight:bold}
+input,select{width:100%;padding:11px;border-radius:8px;border:1px solid #51452b;background:#242424;color:#fff}
+button{width:100%;padding:13px;margin-top:16px;font-size:16px;border:0;border-radius:9px;background:var(--gold);color:#17130a;font-weight:bold}
+button:disabled{opacity:.5}.verdict{font-size:19px;font-weight:bold;color:var(--gold);margin-bottom:10px}
+.feature{padding:8px 0;border-bottom:1px solid #383838}.seen{color:#8ed49b}.not_seen{color:#ff9a91}.unclear{color:#c3bdb0}
+.warn{background:#3a2d16;padding:10px;border-radius:8px;margin-top:8px}.disclaimer{font-size:12px;color:var(--muted);margin-top:14px;line-height:1.8}
+.hidden{display:none}.sub{color:var(--muted);font-size:12px;line-height:1.7}
+</style>
+</head>
+<body>
+<div class="card">
+<h1>NORA GOLD COIN SCANNER</h1>
+<p class="sub">ارزیابی ظاهری سکه طلای بهار آزادی با هوش مصنوعی Claude</p>
+<form id="form">
+<label>عکس روی سکه (الزامی)</label><input type="file" name="front" accept="image/jpeg,image/png,image/webp" required>
+<label>عکس پشت سکه (اختیاری؛ برای بررسی کامل‌تر)</label><input type="file" name="back" accept="image/jpeg,image/png,image/webp">
+<label>نوع سکه (اختیاری)</label>
+<select name="coin_type"><option>نامشخص</option><option>تمام بهار آزادی - طرح امامی</option><option>تمام بهار آزادی - طرح قدیم</option><option>نیم سکه</option><option>ربع سکه</option><option>سکه گرمی</option></select>
+<label>وزن مرجع (گرم، اختیاری)</label><input type="number" name="expected_weight" step="0.001" min="0">
+<label>وزن اندازه‌گیری‌شده (گرم، اختیاری)</label><input type="number" name="measured_weight" step="0.001" min="0">
+<button type="submit" id="btn">بررسی سکه</button>
+</form>
+</div>
+<div class="card hidden" id="result">
+<div class="verdict" id="verdict"></div>
+<div>نوع برآوردشده: <span id="coinType"></span></div>
+<div>اطمینان تحلیل: <span id="confidence"></span></div>
+<div id="features"></div><div id="suggestions"></div>
+<div class="disclaimer" id="disclaimer"></div>
+</div>
+<script>
+const labels={"بانکی":"بانکی از نظر نشانه‌های ظاهری","احتمال_بانکی":"احتمالاً بانکی","غیربانکی":"غیربانکی از نظر نشانه‌های ظاهری","احتمال_غیربانکی":"احتمالاً غیربانکی","نامشخص":"نامشخص؛ شواهد کافی نیست"};
+const statusClass={"دیده_شد":"seen","دیده_نشد":"not_seen","نامشخص":"unclear"};
+document.getElementById("form").addEventListener("submit",async e=>{
+ e.preventDefault();const btn=document.getElementById("btn");btn.disabled=true;btn.textContent="در حال بررسی...";
+ try{const response=await fetch("/classify",{method:"POST",body:new FormData(e.target)});const data=await response.json();if(!response.ok)throw new Error(data.detail||"خطا در بررسی");showResult(data);}
+ catch(err){alert(err.message);}finally{btn.disabled=false;btn.textContent="بررسی سکه";}
+});
+function showResult(d){
+ document.getElementById("result").classList.remove("hidden");
+ document.getElementById("verdict").textContent=labels[d.verdict]||d.verdict;
+ document.getElementById("coinType").textContent=d.coin_type||"نامشخص";
+ document.getElementById("confidence").textContent=Math.round((d.confidence||0)*100)+"٪";
+ const features=document.getElementById("features");features.replaceChildren();
+ (d.features||[]).forEach(item=>{const div=document.createElement("div");div.className="feature "+(statusClass[item.status]||"unclear");div.textContent=item.name+": "+(item.status||"نامشخص")+(item.note?" ("+item.note+")":"");features.appendChild(div);});
+ const suggestions=document.getElementById("suggestions");suggestions.replaceChildren();
+ (d.suggestions||[]).forEach(text=>{const div=document.createElement("div");div.className="warn";div.textContent=text;suggestions.appendChild(div);});
+ document.getElementById("disclaimer").textContent=d.disclaimer||"";
+}
+</script>
+</body></html>
