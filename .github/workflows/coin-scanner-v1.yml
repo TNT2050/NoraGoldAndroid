@@ -9,6 +9,10 @@ on:
       - "update.json"
   workflow_dispatch:
 
+concurrency:
+  group: coin-scanner-v2-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: write
 
