@@ -336,8 +336,11 @@ class MainActivity : AppCompatActivity() {
             report.text = "برای شروع بررسی، فقط عکس واضح روی سکه را انتخاب یا ثبت کن. عکس پشت، وزن و قطر اجباری نیستند."
             return
         }
-        resultBadge.text = "تصویر دریافت شد — تطبیق مرجع در انتظار مدل معتبر"
+        resultBadge.text = "در حال تحلیل تصویری سکه..."
         resultBadge.setBackgroundColor(0xFF665522.toInt())
+        val vision = CoinVisionAnalyzer.analyze(frontFile!!)
+        resultBadge.text = if (vision.detected) "مرز سکه در تصویر شناسایی شد" else "تحلیل تصویری نیاز به عکس بهتر دارد"
+        resultBadge.setBackgroundColor(if (vision.detected) 0xFF315B43.toInt() else 0xFF8A4B20.toInt())
         report.text = buildString {
             append("گزارش ارزیابی مقدماتی — نسخه " + BuildConfig.VERSION_NAME + "\n")
             append("نوع انتخابی: " + selectedType + "\n")
@@ -350,7 +353,7 @@ class MainActivity : AppCompatActivity() {
             append("\n")
             append(referenceMeasurementAssessment(weight, diameter))
             append("\n\n")
-            append("این نسخه از بانک مشخصات تاریخی سکه‌های بهار آزادی استفاده می‌کند. تطبیق وزن و قطر فقط نوع احتمالی سکه را پیشنهاد می‌دهد؛ تشخیص تصویری طرح، بانکی/غیربانکی بودن و اصالت هنوز به مدل بینایی آموزش‌دیده و تصاویر مرجع مجاز و تأییدشده نیاز دارد. وزن و قطر به‌تنهایی اصالت را ثابت نمی‌کنند.")
+            append("این نسخه اکنون با OpenCV روی خود گوشی مرز دایره‌ای سکه را از عکس بررسی می‌کند. این مرحله هنوز مدل آموزش‌دیده تشخیص ربع/نیم/تمام یا طرح امامی/قدیم نیست. برای تبدیل اندازه پیکسلی به قطر واقعی، نسخه بعدی از نشانگر کالیبراسیون کنار سکه استفاده می‌کند. تشخیص بانکی/غیربانکی و اصالت فقط پس از تهیه مجموعه تصاویر مرجعِ تأییدشده قابل ارائه است؛ وزن و قطر به‌تنهایی اصالت را ثابت نمی‌کنند.")
         }
     }
 
