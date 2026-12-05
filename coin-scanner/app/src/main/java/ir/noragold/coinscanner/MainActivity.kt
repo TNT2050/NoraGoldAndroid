@@ -2,6 +2,7 @@ package ir.noragold.coinscanner
 
 import android.Manifest
 import android.content.pm.PackageManager
+import android.graphics.BitmapFactory
 import android.os.Bundle
 import android.view.ViewGroup
 import android.widget.*
@@ -21,6 +22,8 @@ import java.util.Locale
 
 class MainActivity : AppCompatActivity() {
     private lateinit var previewView: PreviewView
+    private lateinit var frontPreview: ImageView
+    private lateinit var backPreview: ImageView
     private var imageCapture: ImageCapture? = null
     private var frontFile: File? = null
     private var backFile: File? = null
@@ -62,7 +65,7 @@ class MainActivity : AppCompatActivity() {
         setContentView(scroll)
 
         page.addView(label("NORA GOLD", 25, 0xFFC69A35.toInt(), true))
-        page.addView(label("COIN SCANNER • نسخه ۱.۲", 14, 0xFFFFFFFF.toInt(), true))
+        page.addView(label("COIN SCANNER • نسخه ۱.۳", 14, 0xFFFFFFFF.toInt(), true))
         page.addView(label("سامانه تصویربرداری و ارزیابی اولیه سکه طلا", 13, 0xFFBDBDBD.toInt()))
         page.addView(space(14))
 
@@ -79,6 +82,22 @@ class MainActivity : AppCompatActivity() {
         page.addView(actionButton("انتخاب تصویر روی سکه از گالری") { frontPicker.launch("image/*") })
         page.addView(actionButton("عکس‌برداری از پشت سکه") { takePhoto(false) })
         page.addView(actionButton("انتخاب تصویر پشت سکه از گالری") { backPicker.launch("image/*") })
+
+        page.addView(space(8))
+        page.addView(label("پیش‌نمایش تصاویر ثبت‌شده", 14, 0xFFFFFFFF.toInt(), true))
+        val previews = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            weightSum = 2f
+        }
+        frontPreview = photoPreview("روی سکه")
+        backPreview = photoPreview("پشت سکه")
+        previews.addView(frontPreview, LinearLayout.LayoutParams(0, dp(150), 1f).apply {
+            marginEnd = dp(6)
+        })
+        previews.addView(backPreview, LinearLayout.LayoutParams(0, dp(150), 1f).apply {
+            marginStart = dp(6)
+        })
+        page.addView(previews)
         page.addView(space(14))
 
         page.addView(label("نوع سکه", 14, 0xFFFFFFFF.toInt(), true))
@@ -114,6 +133,33 @@ class MainActivity : AppCompatActivity() {
             "توجه: این نسخه ابزار ثبت تصویر و ارزیابی مقدماتی است و هنوز مدل هوش مصنوعی آموزش‌دیده یا بانک مرجع اصالت ندارد. نتیجه، تأیید قطعی بانکی بودن سکه نیست.",
             12, 0xFFFFCC80.toInt()
         ))
+    }
+
+    private fun photoPreview(title: String) = ImageView(this).apply {
+        contentDescription = title
+        setBackgroundColor(0xFF292929.toInt())
+        scaleType = ImageView.ScaleType.CENTER_INSIDE
+        setImageResource(android.R.drawable.ic_menu_camera)
+        setPadding(dp(8), dp(8), dp(8), dp(8))
+    }
+
+    private fun showPhoto(file: File?, target: ImageView) {
+        if (file == null || !file.exists()) {
+            target.setImageResource(android.R.drawable.ic_menu_camera)
+            return
+        }
+        try {
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeFile(file.absolutePath, bounds)
+            val largest = maxOf(bounds.outWidth, bounds.outHeight).coerceAtLeast(1)
+            val sample = (largest / 600).coerceAtLeast(1)
+            val options = BitmapFactory.Options().apply { inSampleSize = sample }
+            val bitmap = BitmapFactory.decodeFile(file.absolutePath, options)
+            if (bitmap != null) target.setImageBitmap(bitmap)
+            else target.setImageResource(android.R.drawable.ic_menu_camera)
+        } catch (_: Exception) {
+            target.setImageResource(android.R.drawable.ic_menu_camera)
+        }
     }
 
     private fun startCamera() {
@@ -161,6 +207,8 @@ class MainActivity : AppCompatActivity() {
     private fun updatePhotoStatus() {
         photoStatus.text =
             "روی سکه: ${if (frontFile != null) "ثبت شد ✓" else "ثبت نشده"} | پشت سکه: ${if (backFile != null) "ثبت شد ✓" else "ثبت نشده"}"
+        showPhoto(frontFile, frontPreview)
+        showPhoto(backFile, backPreview)
     }
 
     private fun takePhoto(front: Boolean) {
