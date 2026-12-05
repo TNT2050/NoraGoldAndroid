@@ -408,7 +408,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun referenceMeasurementAssessment(weight: Double?, diameter: Double?): String {
         if (weight == null && diameter == null) {
-            return "برای پیشنهاد نوع سکه، وزن یا قطر را وارد کنید. تشخیص ظاهری عکس به‌تنهایی هنوز مدل آموزش‌دیده ندارد."
+            return "برای پیشنهاد نوع سکه، وزن یا قطر را وارد کنید. تشخیص نوع از روی عکس در گزارش هوش مصنوعی جداگانه نمایش داده می‌شود."
         }
         return try {
             val json = assets.open("coin_reference_catalog.json").bufferedReader().use { org.json.JSONObject(it.readText()) }
