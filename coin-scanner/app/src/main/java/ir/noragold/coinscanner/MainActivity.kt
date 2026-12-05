@@ -2,6 +2,8 @@ package ir.noragold.coinscanner
 
 import android.Manifest
 import android.content.pm.PackageManager
+import android.content.Intent
+import android.net.Uri
 import android.graphics.BitmapFactory
 import android.os.Bundle
 import android.view.ViewGroup
@@ -66,7 +68,7 @@ class MainActivity : AppCompatActivity() {
         setContentView(scroll)
 
         page.addView(label("NORA GOLD", 25, 0xFFC69A35.toInt(), true))
-        page.addView(label("COIN SCANNER • نسخه ۱.۴", 14, 0xFFFFFFFF.toInt(), true))
+        page.addView(label("COIN SCANNER • نسخه ۱.۵", 14, 0xFFFFFFFF.toInt(), true))
         page.addView(label("سامانه تصویربرداری و ارزیابی اولیه سکه طلا", 13, 0xFFBDBDBD.toInt()))
         page.addView(space(14))
 
@@ -140,6 +142,45 @@ class MainActivity : AppCompatActivity() {
             "توجه: این نسخه ابزار ثبت تصویر و ارزیابی مقدماتی است و هنوز مدل هوش مصنوعی آموزش‌دیده یا بانک مرجع اصالت ندارد. نتیجه، تأیید قطعی بانکی بودن سکه نیست.",
             12, 0xFFFFCC80.toInt()
         ))
+
+        page.addView(space(18))
+        page.addView(label("تماس با ما", 20, 0xFFC69A35.toInt(), true))
+        page.addView(space(6))
+        val contactCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), dp(14), dp(16), dp(14))
+            setBackgroundColor(0xFF242424.toInt())
+        }
+        contactCard.addView(label("گالری طلای نورا", 16, 0xFFFFFFFF.toInt(), true))
+        contactCard.addView(label("شیراز، بازار زرگرها، پاساژ الماس، طبقه منفی ۱، پلاک ۳", 14, 0xFFE0D6C3.toInt()))
+        contactCard.addView(space(6))
+        contactCard.addView(label("@noragold_gallery97", 14, 0xFFC69A35.toInt(), true))
+        contactCard.addView(actionButton("ارتباط در اینستاگرام") {
+            openExternal("https://www.instagram.com/noragold_gallery97/")
+        })
+        page.addView(contactCard)
+
+        page.addView(space(16))
+        page.addView(label("به‌روزرسانی نرم‌افزار", 20, 0xFFC69A35.toInt(), true))
+        val updateCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), dp(14), dp(16), dp(14))
+            setBackgroundColor(0xFF242424.toInt())
+        }
+        updateCard.addView(label("نسخه نصب‌شده: ۱.۵", 14, 0xFFFFFFFF.toInt(), true))
+        updateCard.addView(label("برای دریافت آخرین نسخه، وارد صفحه به‌روزرسانی اسکنر شوید و فایل APK را از بخش Artifacts دانلود کنید.", 13, 0xFFE0D6C3.toInt()))
+        updateCard.addView(actionButton("بررسی به‌روزرسانی") {
+            openExternal("https://github.com/TNT2050/NoraGoldAndroid/actions/workflows/coin-scanner-v1.yml")
+        })
+        page.addView(updateCard)
+    }
+
+    private fun openExternal(url: String) {
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+        } catch (_: Exception) {
+            Toast.makeText(this, "باز کردن پیوند ممکن نشد", Toast.LENGTH_LONG).show()
+        }
     }
 
     private fun photoPreview(title: String) = ImageView(this).apply {
