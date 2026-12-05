@@ -27,7 +27,7 @@ jobs:
       - name: Build debug APK
         run: gradle -p coin-scanner :app:assembleDebug
       - name: Prepare release APK
-        run: cp coin-scanner/app/build/outputs/apk/debug/app-debug.apk coin-scanner/app/build/outputs/apk/debug/NORA-GOLD-COIN-SCANNER-1.10.apk
+        run: cp coin-scanner/app/build/outputs/apk/debug/app-debug.apk coin-scanner/app/build/outputs/apk/debug/NORA-GOLD-COIN-SCANNER-1.11.apk
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
@@ -37,7 +37,7 @@ jobs:
       - name: Publish in-app update
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: coin-scanner-v1.10-build${{ github.run_number }}
-          name: NORA GOLD COIN SCANNER 1.10
+          tag_name: coin-scanner-v1.11-build${{ github.run_number }}
+          name: NORA GOLD COIN SCANNER 1.11
           make_latest: true
-          files: coin-scanner/app/build/outputs/apk/debug/NORA-GOLD-COIN-SCANNER-1.10.apk
+          files: coin-scanner/app/build/outputs/apk/debug/NORA-GOLD-COIN-SCANNER-1.11.apk
