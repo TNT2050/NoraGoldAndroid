@@ -38,7 +38,7 @@ object CoinVisionAnalyzer {
         if (bounds.outWidth <= 0 || bounds.outHeight <= 0) {
             return Result(false, message = "فایل تصویر قابل خواندن نیست.")
         }
-        val sample = max(1, max(bounds.outWidth, bounds.outHeight) / 1400)
+        // Cap processing resolution to keep memory and CPU use safe on mid-range Android phones.\n        val largestSide = max(bounds.outWidth, bounds.outHeight)\n        val sample = max(1, kotlin.math.ceil(largestSide / 1000.0).toInt())
         val bitmap = BitmapFactory.decodeFile(file.absolutePath, BitmapFactory.Options().apply {
             inSampleSize = sample
             inPreferredConfig = Bitmap.Config.ARGB_8888
