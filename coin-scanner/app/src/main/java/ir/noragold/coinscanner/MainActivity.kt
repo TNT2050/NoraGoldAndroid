@@ -352,11 +352,13 @@ class MainActivity : AppCompatActivity() {
                 append("تصویر روی سکه: ثبت شده\n")
                 append("کیفیت تصویر روی سکه: " + frontQuality + "\n")
                 append("تحلیل تصویری روی سکه: " + frontVision.message + "\n")
+                if (frontVision.visualDetails.isNotBlank()) append(frontVision.visualDetails + "\n")
                 if (frontVision.detected) append("قطر ظاهری روی سکه: " + String.format(Locale.US, "%.1f", frontVision.diameterPixels) + " پیکسل؛ بدون مقیاس فیزیکی به میلی‌متر تبدیل نمی‌شود.\n")
                 append("تصویر پشت سکه: " + (if (backSnapshot != null) "ثبت شده" else "اختیاری / ثبت نشده") + "\n")
                 append("کیفیت تصویر پشت سکه: " + backQuality + "\n")
                 if (backVision != null) {
                     append("تحلیل تصویری پشت سکه: " + backVision.message + "\n")
+                    if (backVision.visualDetails.isNotBlank()) append(backVision.visualDetails + "\n")
                     if (backVision.detected) append("قطر ظاهری پشت سکه: " + String.format(Locale.US, "%.1f", backVision.diameterPixels) + " پیکسل؛ بدون مقیاس فیزیکی به میلی‌متر تبدیل نمی‌شود.\n")
                 }
                 append("وزن واردشده: " + (weight?.let { it.toString() + " گرم" } ?: "ثبت نشده") + "\n")
