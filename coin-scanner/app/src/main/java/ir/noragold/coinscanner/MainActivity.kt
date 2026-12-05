@@ -1,11 +1,16 @@
 package ir.noragold.coinscanner
 
 import android.Manifest
+import android.app.DownloadManager
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.IntentFilter
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Bundle
+import android.os.Environment
 import android.view.Gravity
 import android.view.ViewGroup
 import android.widget.*
@@ -22,6 +27,8 @@ import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.net.HttpURLConnection
+import java.net.URL
 
 class MainActivity : AppCompatActivity() {
     private lateinit var previewView: PreviewView
@@ -36,6 +43,12 @@ class MainActivity : AppCompatActivity() {
     private var imageCapture: ImageCapture? = null
     private var frontFile: File? = null
     private var backFile: File? = null
+    private var pendingDownloadId: Long = -1L
+    private val updateReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            if (intent?.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1L) == pendingDownloadId) installDownloadedUpdate()
+        }
+    }
 
     private val cameraPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) startCamera()
@@ -51,8 +64,16 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         buildScreen()
+        val filter = IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE)
+        if (android.os.Build.VERSION.SDK_INT >= 33) registerReceiver(updateReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
+        else @Suppress("DEPRECATION") registerReceiver(updateReceiver, filter)
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) startCamera()
         else cameraPermission.launch(Manifest.permission.CAMERA)
+    }
+
+    override fun onDestroy() {
+        try { unregisterReceiver(updateReceiver) } catch (_: Exception) { }
+        super.onDestroy()
     }
 
     private fun buildScreen() {
@@ -78,8 +99,10 @@ class MainActivity : AppCompatActivity() {
         page.addView(photoStatus)
         page.addView(actionButton("عکس‌برداری از روی سکه") { takePhoto(true) })
         page.addView(actionButton("انتخاب تصویر روی سکه از گالری") { frontPicker.launch("image/*") })
+        page.addView(actionButton("حذف تصویر روی سکه") { removePhoto(true) })
         page.addView(actionButton("عکس‌برداری از پشت سکه") { takePhoto(false) })
         page.addView(actionButton("انتخاب تصویر پشت سکه از گالری") { backPicker.launch("image/*") })
+        page.addView(actionButton("حذف تصویر پشت سکه") { removePhoto(false) })
 
         page.addView(space(10))
         page.addView(label("پیش‌نمایش تصاویر", 15, 0xFFFFFFFF.toInt(), true))
@@ -128,9 +151,7 @@ class MainActivity : AppCompatActivity() {
         page.addView(label("@noragold_gallery97", 13, 0xFFE0D6C3.toInt()))
         page.addView(actionButton("صفحه اینستاگرام نورا گلد") { openExternal("https://www.instagram.com/noragold_gallery97/") })
         page.addView(space(10))
-        page.addView(actionButton("صفحه بررسی به‌روزرسانی برنامه") {
-            openExternal("https://github.com/TNT2050/NoraGoldAndroid/actions/workflows/coin-scanner-v1.yml")
-        })
+        page.addView(actionButton("بررسی به‌روزرسانی داخل برنامه") { checkForUpdate() })
     }
 
     private fun label(value: String, size: Int, color: Int, bold: Boolean = false): TextView =
@@ -197,9 +218,21 @@ class MainActivity : AppCompatActivity() {
 
     private fun updatePhotoStatus() {
         photoStatus.text = "روی سکه: " + (if (frontFile != null) "ثبت شد ✓" else "ثبت نشده") +
-            " | پشت سکه: " + (if (backFile != null) "ثبت شد ✓" else "ثبت نشده")
+            " | پشت سکه: " + (if (backFile != null) "ثبت شد ✓" else "اختیاری / ثبت نشده")
         showPhoto(frontFile, frontPreview)
         showPhoto(backFile, backPreview)
+    }
+
+    private fun removePhoto(front: Boolean) {
+        val old = if (front) frontFile else backFile
+        if (front) frontFile = null else backFile = null
+        try { old?.delete() } catch (_: Exception) { }
+        updatePhotoStatus()
+        if (front) {
+            resultBadge.text = "تصویر روی سکه حذف شد"
+            resultBadge.setBackgroundColor(0xFF665522.toInt())
+        }
+        Toast.makeText(this, if (front) "تصویر روی سکه حذف شد" else "تصویر پشت سکه حذف شد", Toast.LENGTH_SHORT).show()
     }
 
     private fun saveGalleryImage(uri: Uri, front: Boolean) {
@@ -297,7 +330,13 @@ class MainActivity : AppCompatActivity() {
         val frontPresent = frontFile != null
         val backPresent = backFile != null
 
-        resultBadge.text = if (!frontPresent || !backPresent) "نتیجه: تصاویر ناقص" else "نتیجه: نیازمند بررسی تخصصی"
+        if (!frontPresent) {
+            resultBadge.text = "تصویر روی سکه لازم است"
+            resultBadge.setBackgroundColor(0xFFB42318.toInt())
+            report.text = "برای شروع بررسی، فقط عکس واضح روی سکه را انتخاب یا ثبت کن. عکس پشت، وزن و قطر اجباری نیستند."
+            return
+        }
+        resultBadge.text = "تصویر دریافت شد — تطبیق مرجع در انتظار مدل معتبر"
         resultBadge.setBackgroundColor(0xFF665522.toInt())
         report.text = buildString {
             append("گزارش ارزیابی مقدماتی — نسخه ۱.۶\n")
@@ -308,7 +347,110 @@ class MainActivity : AppCompatActivity() {
             append("کیفیت تصویر پشت سکه: " + imageQuality(backFile) + "\n")
             append("وزن واردشده: " + (weight?.let { it.toString() + " گرم" } ?: "ثبت نشده") + "\n")
             append("قطر واردشده: " + (diameter?.let { it.toString() + " میلی‌متر" } ?: "ثبت نشده") + "\n\n")
-            append("تشخیص بانکی یا غیربانکی در این نسخه فعال نیست. برای چنین تشخیصی به مدل آموزش‌دیده و تصاویر مرجع معتبر از هر دو طرف سکه نیاز است. وزن و قطر نیز فقط اطلاعات کمکی هستند و به‌تنهایی اصالت را ثابت نمی‌کنند.")
+            append("بررسی اولیه باید با عکس روی سکه انجام شود؛ پشت سکه، وزن و قطر فقط اطلاعات تکمیلی‌اند. در این بیلد هنوز مدل بینایی آموزش‌دیده و مجموعه مرجع تأییدشده به برنامه متصل نشده است، بنابراین نتیجه منطبق/مشکوکِ اصالت صادر نمی‌شود. وزن و قطر به‌تنهایی اصالت را ثابت نمی‌کنند.")
+        }
+    }
+
+
+    private fun checkForUpdate() {
+        Toast.makeText(this, "در حال بررسی نسخه جدید...", Toast.LENGTH_SHORT).show()
+        Thread {
+            var connection: HttpURLConnection? = null
+            try {
+                connection = (URL("https://api.github.com/repos/TNT2050/NoraGoldAndroid/releases/latest").openConnection() as HttpURLConnection).apply {
+                    connectTimeout = 12000
+                    readTimeout = 12000
+                    setRequestProperty("Accept", "application/vnd.github+json")
+                    setRequestProperty("User-Agent", "NoraGoldCoinScanner")
+                }
+                val body = connection.inputStream.bufferedReader().use { it.readText() }
+                val release = org.json.JSONObject(body)
+                val tag = release.optString("tag_name", "")
+                val match = Regex("coin-scanner-v([0-9]+\\.[0-9]+)").find(tag)
+                val latestVersion = match?.groupValues?.get(1)
+                val assets = release.optJSONArray("assets")
+                var apkUrl: String? = null
+                if (assets != null) {
+                    for (i in 0 until assets.length()) {
+                        val asset = assets.getJSONObject(i)
+                        if (asset.optString("name").endsWith(".apk", true)) {
+                            apkUrl = asset.optString("browser_download_url")
+                            break
+                        }
+                    }
+                }
+                runOnUiThread {
+                    if (latestVersion != null && apkUrl != null && compareVersions(latestVersion, BuildConfig.VERSION_NAME) > 0) {
+                        androidx.appcompat.app.AlertDialog.Builder(this)
+                            .setTitle("نسخه جدید نورا گلد")
+                            .setMessage("نسخه " + latestVersion + " آماده دانلود است. نسخه فعلی: " + BuildConfig.VERSION_NAME)
+                            .setNegativeButton("بعداً", null)
+                            .setPositiveButton("دانلود و نصب") { _, _ -> downloadUpdate(apkUrl!!) }
+                            .show()
+                    } else {
+                        Toast.makeText(this, "برنامه به‌روز است؛ نسخه فعلی " + BuildConfig.VERSION_NAME, Toast.LENGTH_LONG).show()
+                    }
+                }
+            } catch (e: Exception) {
+                runOnUiThread { Toast.makeText(this, "بررسی به‌روزرسانی ناموفق بود. اتصال اینترنت را بررسی کن.", Toast.LENGTH_LONG).show() }
+            } finally { connection?.disconnect() }
+        }.start()
+    }
+
+    private fun compareVersions(a: String, b: String): Int {
+        val aa = a.split(".").map { it.toIntOrNull() ?: 0 }
+        val bb = b.split(".").map { it.toIntOrNull() ?: 0 }
+        for (i in 0 until maxOf(aa.size, bb.size)) {
+            val x = aa.getOrElse(i) { 0 }
+            val y = bb.getOrElse(i) { 0 }
+            if (x != y) return x.compareTo(y)
+        }
+        return 0
+    }
+
+    private fun downloadUpdate(url: String) {
+        try {
+            val request = DownloadManager.Request(Uri.parse(url))
+                .setTitle("به‌روزرسانی NORA GOLD COIN SCANNER")
+                .setDescription("دانلود نسخه جدید داخل برنامه")
+                .setMimeType("application/vnd.android.package-archive")
+                .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+                .setDestinationInExternalFilesDir(this, Environment.DIRECTORY_DOWNLOADS, "NoraGoldCoinScanner-update.apk")
+            val manager = getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+            pendingDownloadId = manager.enqueue(request)
+            Toast.makeText(this, "دانلود آغاز شد؛ پس از پایان، نصب باز می‌شود.", Toast.LENGTH_LONG).show()
+        } catch (_: Exception) {
+            Toast.makeText(this, "شروع دانلود ممکن نشد.", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun installDownloadedUpdate() {
+        try {
+            val manager = getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+            val apkUri = manager.getUriForDownloadedFile(pendingDownloadId)
+            if (apkUri == null) {
+                Toast.makeText(this, "دانلود کامل نشد.", Toast.LENGTH_LONG).show()
+                return
+            }
+            if (android.os.Build.VERSION.SDK_INT >= 26 && !packageManager.canRequestPackageInstalls()) {
+                androidx.appcompat.app.AlertDialog.Builder(this)
+                    .setTitle("اجازه نصب به‌روزرسانی")
+                    .setMessage("برای نصب نسخه جدید، اجازه نصب برنامه از این منبع را فعال کن.")
+                    .setPositiveButton("تنظیمات") { _, _ ->
+                        val settings = Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + packageName))
+                        startActivity(settings)
+                    }
+                    .setNegativeButton("انصراف", null)
+                    .show()
+                return
+            }
+            val install = Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(apkUri, "application/vnd.android.package-archive")
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            startActivity(install)
+        } catch (_: Exception) {
+            Toast.makeText(this, "باز کردن نصب‌کننده اندروید ممکن نشد.", Toast.LENGTH_LONG).show()
         }
     }
 
