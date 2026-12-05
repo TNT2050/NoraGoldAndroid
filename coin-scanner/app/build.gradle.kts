@@ -1,4 +1,4 @@
-// Build pipeline refresh: ensure corrected v1.9 release asset is published.
+// Build pipeline refresh: non-blocking coin analysis fix.
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
