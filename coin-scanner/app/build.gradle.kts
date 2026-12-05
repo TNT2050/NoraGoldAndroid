@@ -11,9 +11,6 @@ android {
     buildFeatures {
         buildConfig = true
     }
-    defaultConfig {
-        buildConfigField("String", "COIN_API_BASE_URL", "\"$coinApiBaseUrl\"")
-    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -22,6 +19,7 @@ android {
         jvmTarget = "17"
     }
     defaultConfig {
+        buildConfigField("String", "COIN_API_BASE_URL", "\"$coinApiBaseUrl\"")
         applicationId = "ir.noragold.coinscanner"
         minSdk = 26
         targetSdk = 35
