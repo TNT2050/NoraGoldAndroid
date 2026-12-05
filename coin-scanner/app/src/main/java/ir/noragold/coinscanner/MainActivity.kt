@@ -87,7 +87,7 @@ class MainActivity : AppCompatActivity() {
 
         page.addView(label("NORA GOLD", 26, 0xFFC69A35.toInt(), true))
         page.addView(label("COIN SCANNER • نسخه ${BuildConfig.VERSION_NAME}", 15, 0xFFFFFFFF.toInt(), true))
-        page.addView(label("سامانه بینایی ماشین و ارزیابی اولیه سکه طلا", 13, 0xFFBDBDBD.toInt()))
+        page.addView(label("تحلیل هوشمند تصویر + بررسی وزن و قطر", 13, 0xFFBDBDBD.toInt()))
         page.addView(space(12))
 
         previewView = PreviewView(this).apply {
@@ -144,7 +144,7 @@ class MainActivity : AppCompatActivity() {
         page.addView(report)
 
         page.addView(space(10))
-        page.addView(label("تحلیل تصویر هر سمت به‌صورت مستقل انجام می‌شود. نتیجه این مرحله بررسی ظاهری است؛ بدون مجموعه تصاویر مرجع تأییدشده، حکم بانکی یا غیربانکی صادر نمی‌شود.", 12, 0xFFFFCC80.toInt()))
+        page.addView(label("عکس‌ها برای تحلیل ظاهری به سرور هوش مصنوعی ارسال می‌شوند. نتیجه فقط غربالگری اولیه است و اصالت سکه را تأیید نمی‌کند.", 12, 0xFFFFCC80.toInt()))
         page.addView(space(18))
         page.addView(label("گالری طلای نورا", 18, 0xFFC69A35.toInt(), true))
         page.addView(label("شیراز، بازار زرگرها، پاساژ الماس، طبقه منفی ۱، پلاک ۳", 13, 0xFFE0D6C3.toInt()))
@@ -327,6 +327,7 @@ class MainActivity : AppCompatActivity() {
         val weight = parseMeasurement(weightText)
         val diameter = parseMeasurement(diameterText)
         val selectedType = coinType.selectedItem?.toString() ?: "نامشخص"
+        val expectedWeight = expectedReferenceWeight(selectedType)
         val frontPresent = frontFile != null
         val backPresent = backFile != null
 
@@ -364,17 +365,46 @@ class MainActivity : AppCompatActivity() {
                 append("وزن واردشده: " + (weight?.let { it.toString() + " گرم" } ?: "ثبت نشده") + "\n")
                 append("قطر واردشده: " + (diameter?.let { it.toString() + " میلی‌متر" } ?: "ثبت نشده") + "\n\n")
                 append(measurementReport)
-                append("\n\nهر دو سمتِ ثبت‌شده جداگانه از نظر کیفیت فایل و مرز دایره‌ای بررسی شدند. این پردازش، تطبیق نقش و جزئیات ضرب با نمونه بانکی نیست و اصالت یا بانکی بودن را تأیید نمی‌کند. برای آن باید تصاویر مرجع معتبرِ هر نوع و هر سمت گردآوری و مدل اختصاصی آموزش و مستقل اعتبارسنجی شود.")
+                append("\n\nبررسی محلی وزن و قطر فقط برای پیشنهاد نوع سکه است. نتیجه هوش مصنوعی نیز ارزیابی ظاهری عکس است و جای بررسی حضوری، سنجش عیار یا گواهی اصالت را نمی‌گیرد.")
             }
+            val aiReport = if (BuildConfig.COIN_API_BASE_URL.isNotBlank()) {
+                try {
+                    ClaudeCoinApi.analyze(
+                        BuildConfig.COIN_API_BASE_URL,
+                        frontSnapshot,
+                        backSnapshot,
+                        selectedType,
+                        expectedWeight,
+                        weight
+                    )
+                } catch (error: Exception) {
+                    "تحلیل هوش مصنوعی انجام نشد: " + (error.message ?: "خطای ارتباط با سرور")
+                }
+            } else {
+                "موتور هوش مصنوعی هنوز به سرور متصل نشده است. نشانی API باید در تنظیمات ساخت برنامه ثبت شود."
+            }
+            val finalReport = fullReport + "\n\n" + aiReport
             runOnUiThread {
                 if (isFinishing || isDestroyed) return@runOnUiThread
-                resultBadge.text = if (frontVision.detected && (backSnapshot == null || backVision?.detected == true)) "تحلیل اولیه تصویر انجام شد" else "بررسی تصویر ناقص است؛ عکس را واضح‌تر بگیرید"
-                resultBadge.setBackgroundColor(if (frontVision.detected && (backSnapshot == null || backVision?.detected == true)) 0xFF315B43.toInt() else 0xFF8A4B20.toInt())
-                report.text = fullReport
+                val aiSucceeded = aiReport.startsWith("نتیجه تحلیل هوش مصنوعی")
+                resultBadge.text = when {
+                    aiSucceeded -> "تحلیل هوش مصنوعی تکمیل شد"
+                    frontVision.detected && (backSnapshot == null || backVision?.detected == true) -> "تحلیل محلی انجام شد؛ AI در دسترس نیست"
+                    else -> "بررسی تصویر ناقص است؛ عکس را واضح‌تر بگیرید"
+                }
+                resultBadge.setBackgroundColor(if (aiSucceeded) 0xFF315B43.toInt() else 0xFF8A4B20.toInt())
+                report.text = finalReport
             }
         }.start()
     }
 
+
+    private fun expectedReferenceWeight(type: String): Double? = when (type) {
+        "تمام بهار آزادی - طرح امامی", "تمام بهار آزادی - طرح قدیم" -> 8.13598
+        "نیم سکه" -> 4.068
+        "ربع سکه" -> 2.0339
+        else -> null
+    }
 
     private fun referenceMeasurementAssessment(weight: Double?, diameter: Double?): String {
         if (weight == null && diameter == null) {
