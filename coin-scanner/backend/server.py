@@ -1,14 +1,14 @@
 import base64
 import json
 import os
+import urllib.error
+import urllib.request
 from pathlib import Path
-
-import anthropic
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-MODEL = "claude-sonnet-5-5"
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
 ALLOWED_TYPES = {"image/jpeg", "image/png", "image/webp"}
 MAX_BYTES = 5 * 1024 * 1024
 
@@ -51,26 +51,30 @@ PROMPT = """این تصویر(ها) سکه طلای ایرانی را نشان �
 app = FastAPI(title="NORA GOLD Coin Scanner API", version="2.0")
 
 
-def get_anthropic_client() -> anthropic.Anthropic:
-    api_key = os.getenv("ANTHROPIC_API_KEY", "").strip()
-    if not api_key:
-        raise HTTPException(
-            status_code=503,
-            detail="کلید سرویس هوش مصنوعی روی سرور تنظیم نشده است.",
-        )
-    return anthropic.Anthropic(api_key=api_key)
-
-
-def to_image_block(data: bytes, media_type: str) -> dict:
-    return {
-        "type": "image",
-        "source": {
-            "type": "base64",
-            "media_type": media_type,
-            "data": base64.standard_b64encode(data).decode("utf-8"),
-        },
-    }
-
+def generate_with_vision(content: list) -> str:
+    gemini_key = os.getenv('GEMINI_API_KEY', '').strip()
+    if gemini_key:
+        parts = []
+        for item in content:
+            if item.get('type') == 'image':
+                parts.append({'inline_data': {'mime_type': item['source']['media_type'], 'data': item['source']['data']}})
+            elif item.get('type') == 'text':
+                parts.append({'text': item['text']})
+        payload = json.dumps({'contents': [{'role': 'user', 'parts': parts}], 'generationConfig': {'temperature': 0.1, 'maxOutputTokens': 1400, 'responseMimeType': 'application/json'}}).encode('utf-8')
+        url = 'https://generativelanguage.googleapis.com/v1beta/models/' + GEMINI_MODEL + ':generateContent?key=' + gemini_key
+        request = urllib.request.Request(url, data=payload, headers={'Content-Type': 'application/json'}, method='POST')
+        try:
+            with urllib.request.urlopen(request, timeout=100) as response:
+                data = json.loads(response.read().decode('utf-8'))
+            return ''.join(part.get('text', '') for part in data['candidates'][0]['content']['parts'])
+        except (urllib.error.URLError, KeyError, IndexError, ValueError) as exc:
+            raise RuntimeError('ارتباط با سرویس Gemini ناموفق بود.') from exc
+    anthropic_key = os.getenv('ANTHROPIC_API_KEY', '').strip()
+    if anthropic_key:
+        import anthropic
+        response = anthropic.Anthropic(api_key=anthropic_key).messages.create(model=os.getenv('ANTHROPIC_MODEL', 'claude-sonnet-4-5'), max_tokens=1400, messages=[{'role': 'user', 'content': content}])
+        return ''.join(block.text for block in response.content if getattr(block, 'type', None) == 'text')
+    raise HTTPException(503, 'کلید امن هوش مصنوعی روی سرور تنظیم نشده است (GEMINI_API_KEY).')
 
 async def read_upload(file: UploadFile | None) -> dict | None:
     if file is None or not file.filename:
@@ -140,24 +144,14 @@ async def classify(
     content = images + [{"type": "text", "text": prompt}]
 
     try:
-        response = get_anthropic_client().messages.create(
-            model=MODEL,
-            max_tokens=1400,
-            messages=[{"role": "user", "content": content}],
-        )
-        response_text = "".join(
-            block.text for block in response.content if getattr(block, "type", None) == "text"
-        )
+        response_text = generate_with_vision(content)
         result = parse_model_json(response_text)
     except HTTPException:
         raise
-    except anthropic.APIError:
-        raise HTTPException(
-            502,
-            "ارتباط با سرویس هوش مصنوعی ناموفق بود. تنظیمات کلید و دسترسی سرور را بررسی کنید.",
-        )
-    except (ValueError, json.JSONDecodeError):
-        raise HTTPException(502, "پاسخ مدل قابل پردازش نبود. دوباره تلاش کنید.")
+    except RuntimeError as exc:
+        raise HTTPException(502, str(exc))
+    except (ValueError, json.JSONDecodeError, KeyError, IndexError):
+        raise HTTPException(502, 'پاسخ مدل قابل پردازش نبود. دوباره تلاش کنید.')
 
     if not isinstance(result.get("features"), list):
         result["features"] = []
