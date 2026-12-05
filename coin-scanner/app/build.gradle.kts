@@ -19,8 +19,8 @@ android {
         applicationId = "ir.noragold.coinscanner"
         minSdk = 26
         targetSdk = 35
-        versionCode = 9
-        versionName = "1.8"
+        versionCode = 10
+        versionName = "1.9"
     }
 }
 dependencies {
@@ -32,4 +32,5 @@ dependencies {
     implementation("androidx.camera:camera-lifecycle:1.4.1")
     implementation("androidx.camera:camera-view:1.4.1")
     implementation("com.google.android.material:material:1.12.0")
+    implementation("org.opencv:opencv:4.10.0")
 }
