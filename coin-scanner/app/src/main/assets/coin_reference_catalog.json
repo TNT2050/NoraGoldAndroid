@@ -1,0 +1,23 @@
+{
+  "catalog_version": "1.0",
+  "catalog_name": "NORA GOLD Bahar Azadi Reference Catalog",
+  "purpose": "Historical specification lookup and measurement-based denomination candidate only. Not an image-trained classifier and not an authenticity certificate.",
+  "sources": [
+    {"name":"Numista 1/4 Azadi 1366-1370","url":"https://en.numista.com/61337","license_note":"Catalog page credits سامعی (CC BY); verify exact image license before redistribution."},
+    {"name":"Numista 1/4 Azadi 1382-1386","url":"https://en.numista.com/63494","license_note":"Catalog page; verify image license before redistribution."},
+    {"name":"Numista 1/2 Azadi 1363-1386","url":"https://en.numista.com/31774","license_note":"Catalog page credits Katz Coins Notes & Supplies Corp.; do not assume image reuse permission."},
+    {"name":"Numista 1 Azadi 1363","url":"https://en.numista.com/174342","license_note":"Catalog page credits سامعی (CC BY); verify exact image license before redistribution."},
+    {"name":"Numista 1 Azadi 1370-1386","url":"https://en.numista.com/61514","license_note":"Catalog page; verify image license before redistribution."},
+    {"name":"Numista 1 Azadi 1370-1404","url":"https://en.numista.com/52130","license_note":"Catalog page credits سامعی (CC BY); verify exact image license before redistribution."}
+  ],
+  "references": [
+    {"id":"quarter_1366_1370","denomination":"ربع","weight_g":2.0339,"diameter_mm":16.0,"fineness":900,"years":"1366-1370","obverse_markers":["شش تکرار واژه علی در آرایش شش‌ضلعی","بانک ملی ایران"],"reverse_markers":["بهار آزادی","سال ضرب"],"source":"https://en.numista.com/61337"},
+    {"id":"quarter_1382_1386","denomination":"ربع","weight_g":2.03,"diameter_mm":16.0,"fineness":900,"years":"1382-1386","obverse_markers":["شش تکرار واژه علی","بانک ملی ایران"],"reverse_markers":["بهار آزادی","سال ضرب"],"source":"https://en.numista.com/63494"},
+    {"id":"half_1363_1386","denomination":"نیم","weight_g":4.068,"diameter_mm":19.0,"fineness":900,"years":"1363-1386","obverse_markers":["شش تکرار واژه علی","بانک ملی ایران"],"reverse_markers":["بهار آزادی","سال ضرب"],"source":"https://en.numista.com/31774"},
+    {"id":"full_1363","denomination":"تمام","weight_g":8.13598,"diameter_mm":22.5,"fineness":900,"years":"1363","obverse_markers":["شش تکرار واژه علی","بانک ملی ایران"],"reverse_markers":["حرم امام رضا","بهار آزادی","۱۳۶۳"],"source":"https://en.numista.com/174342"},
+    {"id":"full_1370_1386","denomination":"تمام","weight_g":8.13598,"diameter_mm":22.0,"fineness":900,"years":"1370-1386","obverse_markers":["بانک مرکزی جمهوری اسلامی ایران","بهار آزادی"],"reverse_markers":["سال ضرب"],"source":"https://en.numista.com/61514"},
+    {"id":"full_1370_1404","denomination":"تمام","weight_g":8.13,"diameter_mm":22.0,"fineness":900,"years":"1370-1404","obverse_markers":["بانک مرکزی جمهوری اسلامی ایران","بهار آزادی"],"reverse_markers":["سال ضرب"],"source":"https://en.numista.com/52130"}
+  ],
+  "measurement_tolerances": {"weight_g":0.12,"diameter_mm":0.35},
+  "warning":"Matching mass and diameter only suggests a denomination candidate. It cannot determine mint origin, bank/non-bank status, metal composition, or authenticity."
+}
