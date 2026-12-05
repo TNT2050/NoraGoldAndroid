@@ -6,6 +6,7 @@ import org.opencv.android.OpenCVLoader
 import org.opencv.android.Utils
 import org.opencv.core.Core
 import org.opencv.core.Mat
+import org.opencv.core.MatOfDouble
 import org.opencv.core.Rect
 import org.opencv.core.Size
 import org.opencv.imgproc.Imgproc
@@ -73,14 +74,14 @@ object CoinVisionAnalyzer {
             val bottom = (best[1] + radius - inset).toInt().coerceIn(top + 1, gray.rows())
             val face = gray.submat(Rect(left, top, right - left, bottom - top))
             val smooth = Mat(); val lap = Mat(); val edges = Mat()
-            val mean = Mat(); val std = Mat(); val lapMean = Mat(); val lapStd = Mat()
+            val mean = MatOfDouble(); val std = MatOfDouble(); val lapMean = MatOfDouble(); val lapStd = MatOfDouble()
             try {
                 Imgproc.GaussianBlur(face, smooth, Size(3.0, 3.0), 0.0)
                 Core.meanStdDev(smooth, mean, std)
                 Imgproc.Laplacian(smooth, lap, org.opencv.core.CvType.CV_64F)
                 Core.meanStdDev(lap, lapMean, lapStd)
                 Imgproc.Canny(smooth, edges, 65.0, 150.0)
-                val edgePct = 100.0 * Core.countNonZero(edges).toDouble() / edges.total().coerceAtLeast(1.0)
+                val edgePct = 100.0 * Core.countNonZero(edges).toDouble() / max(1L, edges.total()).toDouble()
                 val contrast = std.get(0, 0)?.get(0) ?: 0.0
                 val texture = lapStd.get(0, 0)?.get(0) ?: 0.0
                 val brightness = mean.get(0, 0)?.get(0) ?: 0.0
