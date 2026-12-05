@@ -87,7 +87,7 @@ class MainActivity : AppCompatActivity() {
 
         page.addView(label("NORA GOLD", 26, 0xFFC69A35.toInt(), true))
         page.addView(label("COIN SCANNER • نسخه ${BuildConfig.VERSION_NAME}", 15, 0xFFFFFFFF.toInt(), true))
-        page.addView(label("سامانه تصویربرداری و ارزیابی اولیه سکه طلا", 13, 0xFFBDBDBD.toInt()))
+        page.addView(label("سامانه بینایی ماشین و ارزیابی اولیه سکه طلا", 13, 0xFFBDBDBD.toInt()))
         page.addView(space(12))
 
         previewView = PreviewView(this).apply {
@@ -144,7 +144,7 @@ class MainActivity : AppCompatActivity() {
         page.addView(report)
 
         page.addView(space(10))
-        page.addView(label("محدودیت نسخه ${BuildConfig.VERSION_NAME}: این نسخه وضوح عکس را بررسی و وزن و قطر را با بانک مشخصات تاریخی محلی مقایسه می‌کند؛ هنوز مدل بینایی آموزش‌دیده ندارد و از روی عکس بانکی یا غیربانکی بودن و اصالت را تشخیص نمی‌دهد.", 12, 0xFFFFCC80.toInt()))
+        page.addView(label("نسخه ${BuildConfig.VERSION_NAME}: تحلیل مرز سکه با OpenCV روی گوشی فعال است. تشخیص آموزش‌دیده نوع و طرح و نیز بانکی/غیربانکی بودن هنوز فعال نیست؛ برای آن به تصاویر مرجع تأییدشده نیاز داریم.", 12, 0xFFFFCC80.toInt()))
         page.addView(space(18))
         page.addView(label("گالری طلای نورا", 18, 0xFFC69A35.toInt(), true))
         page.addView(label("شیراز، بازار زرگرها، پاساژ الماس، طبقه منفی ۱، پلاک ۳", 13, 0xFFE0D6C3.toInt()))
@@ -346,6 +346,8 @@ class MainActivity : AppCompatActivity() {
             append("نوع انتخابی: " + selectedType + "\n")
             append("تصویر روی سکه: " + (if (frontPresent) "ثبت شده" else "ثبت نشده") + "\n")
             append("کیفیت تصویر روی سکه: " + imageQuality(frontFile) + "\n")
+            append("تحلیل بینایی روی گوشی: " + vision.message + "\n")
+            if (vision.detected) append("قطر ظاهری در تصویر: " + String.format(Locale.US, "%.1f", vision.diameterPixels) + " پیکسل؛ بدون مقیاس فیزیکی به میلی‌متر تبدیل نمی‌شود.\n")
             append("تصویر پشت سکه: " + (if (backPresent) "ثبت شده" else "ثبت نشده") + "\n")
             append("کیفیت تصویر پشت سکه: " + imageQuality(backFile) + "\n")
             append("وزن واردشده: " + (weight?.let { it.toString() + " گرم" } ?: "ثبت نشده") + "\n")
@@ -360,7 +362,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun referenceMeasurementAssessment(weight: Double?, diameter: Double?): String {
         if (weight == null || diameter == null) {
-            return "بانک مرجع محلی: بارگذاری مشخصات تاریخی موفق. برای پیشنهاد نوع بر اساس اندازه‌ها، وزن و قطر را هر دو وارد کنید؛ این دو فیلد همچنان اختیاری‌اند. تشخیص عکس‌محور در این نسخه فعال نیست."
+            return "بانک مرجع محلی: مشخصات تاریخی بارگذاری شد. موتور بینایی اکنون مرز سکه را از عکس پیدا می‌کند، اما برای تشخیص قطعی ربع/نیم/تمام هنوز مقیاس فیزیکی لازم است. وزن و قطر اختیاری باقی می‌مانند."
         }
         return try {
             val json = assets.open("coin_reference_catalog.json").bufferedReader().use { org.json.JSONObject(it.readText()) }
