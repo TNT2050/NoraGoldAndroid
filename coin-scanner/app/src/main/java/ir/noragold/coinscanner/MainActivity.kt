@@ -66,7 +66,7 @@ class MainActivity : AppCompatActivity() {
         setContentView(scroll)
 
         page.addView(label("NORA GOLD", 25, 0xFFC69A35.toInt(), true))
-        page.addView(label("COIN SCANNER • نسخه ۱.۳", 14, 0xFFFFFFFF.toInt(), true))
+        page.addView(label("COIN SCANNER • نسخه ۱.۴", 14, 0xFFFFFFFF.toInt(), true))
         page.addView(label("سامانه تصویربرداری و ارزیابی اولیه سکه طلا", 13, 0xFFBDBDBD.toInt()))
         page.addView(space(14))
 
@@ -279,20 +279,20 @@ class MainActivity : AppCompatActivity() {
         }
 
         report.text = buildString {
-            append("گزارش ارزیابی مقدماتی\\n")
-            append("نوع انتخابی: $selected\\n")
-            append("تصویر روی سکه: ${if (hasFront) "ثبت شده" else "ثبت نشده"}\\n")
-            append("تصویر پشت سکه: ${if (hasBack) "ثبت شده" else "ثبت نشده"}\\n")
-            append("وزن: ${if (wText.isEmpty()) "ثبت نشده" else "$wText گرم"}\\n")
-            append("قطر: ${if (dText.isEmpty()) "ثبت نشده" else "$dText میلی‌متر"}\\n\\n")
+            append("گزارش ارزیابی مقدماتی\n")
+            append("نوع انتخابی: $selected\n")
+            append("تصویر روی سکه: ${if (hasFront) "ثبت شده" else "ثبت نشده"}\n")
+            append("تصویر پشت سکه: ${if (hasBack) "ثبت شده" else "ثبت نشده"}\n")
+            append("وزن: ${if (wText.isEmpty()) "ثبت نشده" else "$wText گرم"}\n")
+            append("قطر: ${if (dText.isEmpty()) "ثبت نشده" else "$dText میلی‌متر"}\n\n")
             when {
                 !isFullCoin -> append("برای این نوع سکه، محدوده غربالگری در این نسخه تعریف نشده است.")
                 !measurementsAvailable -> append("برای غربالگری اندازه‌ای، وزن و قطر هر دو باید وارد شوند.")
                 dimensionsMatch -> append("وزن و قطر در محدوده غربالگری اولیه قرار دارند؛ این تطبیق اندازه‌ای است و بانکی بودن یا اصالت سکه را ثابت نمی‌کند.")
                 else -> append("حداقل یکی از اندازه‌ها خارج از محدوده غربالگری اولیه است. با ترازوی دقیق و کولیس دوباره اندازه‌گیری کنید.")
             }
-            append("\\n\\n")
-            append("وضعیت تصاویر: ${if (hasFront && hasBack) "هر دو طرف ثبت شده" else "تصاویر ناقص"}\\n")
+            append("\n\n")
+            append("وضعیت تصاویر: ${if (hasFront && hasBack) "هر دو طرف ثبت شده" else "تصاویر ناقص"}\n")
             append("محدودیت: مدل هوش مصنوعی آموزش‌دیده و بانک مرجع تصویری هنوز اضافه نشده؛ بنابراین تشخیص قطعی بانکی یا غیربانکی انجام نمی‌شود.")
         }
     }
