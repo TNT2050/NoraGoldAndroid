@@ -8,6 +8,9 @@ on:
       - ".github/workflows/coin-scanner-v1.yml"
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -22,9 +25,18 @@ jobs:
           gradle-version: "8.9"
       - name: Build debug APK
         run: gradle -p coin-scanner :app:assembleDebug
+      - name: Prepare release APK
+        run: cp coin-scanner/app/build/outputs/apk/debug/app-debug.apk coin-scanner/app/build/outputs/apk/debug/NORA-GOLD-COIN-SCANNER-1.7.apk
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: NORA-GOLD-COIN-SCANNER-V1-debug
           path: coin-scanner/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+      - name: Publish in-app update
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: coin-scanner-v1.7-build${{ github.run_number }}
+          name: NORA GOLD COIN SCANNER 1.7
+          make_latest: true
+          files: coin-scanner/app/build/outputs/apk/debug/NORA-GOLD-COIN-SCANNER-1.7.apk
