@@ -357,7 +357,7 @@ class MainActivity : AppCompatActivity() {
                 append("وزن واردشده: " + (weight?.let { it.toString() + " گرم" } ?: "ثبت نشده") + "\n")
                 append("قطر واردشده: " + (diameter?.let { it.toString() + " میلی‌متر" } ?: "ثبت نشده") + "\n\n")
                 append(measurementReport)
-                append("\n\nاین نسخه با OpenCV فقط مرز دایره‌ای سکه را بررسی می‌کند؛ هنوز مدل آموزش‌دیده تشخیص ربع/نیم/تمام، طرح امامی/قدیم یا اصالت و بانکی/غیربانکی بودن فعال نیست.")
+                append("\n\nتشخیص نوع سکه در این نسخه از روی وزن و در صورت ورود، قطر با بانک مشخصات مرجع انجام می‌شود. تشخیص طرح امامی/قدیم از تصویر و احراز اصالت یا بانکی بودن هنوز فعال نیست.")
             }
             runOnUiThread {
                 if (isFinishing || isDestroyed) return@runOnUiThread
@@ -370,8 +370,8 @@ class MainActivity : AppCompatActivity() {
 
 
     private fun referenceMeasurementAssessment(weight: Double?, diameter: Double?): String {
-        if (weight == null || diameter == null) {
-            return "بانک مرجع محلی: مشخصات تاریخی بارگذاری شد. موتور بینایی اکنون مرز سکه را از عکس پیدا می‌کند، اما برای تشخیص قطعی ربع/نیم/تمام هنوز مقیاس فیزیکی لازم است. وزن و قطر اختیاری باقی می‌مانند."
+        if (weight == null && diameter == null) {
+            return "برای پیشنهاد نوع سکه، وزن یا قطر را وارد کنید. تشخیص ظاهری عکس به‌تنهایی هنوز مدل آموزش‌دیده ندارد."
         }
         return try {
             val json = assets.open("coin_reference_catalog.json").bufferedReader().use { org.json.JSONObject(it.readText()) }
@@ -382,20 +382,23 @@ class MainActivity : AppCompatActivity() {
             val matches = mutableListOf<String>()
             for (i in 0 until refs.length()) {
                 val item = refs.getJSONObject(i)
-                if (kotlin.math.abs(weight - item.getDouble("weight_g")) <= weightTolerance &&
-                    kotlin.math.abs(diameter - item.getDouble("diameter_mm")) <= diameterTolerance) {
+                val weightMatches = weight == null || kotlin.math.abs(weight - item.getDouble("weight_g")) <= weightTolerance
+                val diameterMatches = diameter == null || kotlin.math.abs(diameter - item.getDouble("diameter_mm")) <= diameterTolerance
+                if (weightMatches && diameterMatches) {
                     val candidate = item.getString("denomination") + " (" + item.getString("years") + ")"
                     if (!matches.contains(candidate)) matches.add(candidate)
                 }
             }
             if (matches.isNotEmpty()) {
-                "پیشنهاد بر اساس مشخصات مرجع: " + matches.joinToString("، ") +
-                    "\nاین فقط تطبیق ابعاد و وزن است و اصالت یا بانکی بودن را تأیید نمی‌کند."
+                val basis = if (weight != null && diameter != null) "وزن و قطر" else if (weight != null) "وزن" else "قطر"
+                val extra = if (weight != null && diameter == null) "\nبرای دقیق‌تر شدن نتیجه، قطر را هم اندازه بگیرید." else ""
+                "تشخیص اولیه نوع سکه بر اساس " + basis + ": " + matches.joinToString("، ") +
+                    extra + "\nاین نتیجه تطبیق مشخصات فیزیکی است؛ طرح امامی/قدیم، اصالت و بانکی یا غیربانکی بودن را تأیید نمی‌کند."
             } else {
-                "با تلورانس فعلی بانک مرجع، تطبیق هم‌زمان وزن و قطر پیدا نشد. این نتیجه به معنی غیربانکی یا تقلبی بودن نیست؛ خطای اندازه‌گیری، نوع دیگر سکه یا نمونه تاریخی متفاوت هم ممکن است."
+                "با اندازه‌های واردشده تطبیق مرجع پیدا نشد. این نتیجه به معنی تقلبی یا غیربانکی بودن نیست؛ اندازه‌گیری را دوباره بررسی کنید."
             }
         } catch (_: Exception) {
-            "خواندن بانک مرجع با خطا روبه‌رو شد؛ فعلاً پیشنهاد اندازه‌ای در دسترس نیست."
+            "خواندن بانک مرجع با خطا روبه‌رو شد؛ پیشنهاد اندازه‌ای در دسترس نیست."
         }
     }
 
