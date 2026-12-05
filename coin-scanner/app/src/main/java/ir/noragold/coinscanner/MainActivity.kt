@@ -144,7 +144,7 @@ class MainActivity : AppCompatActivity() {
         page.addView(report)
 
         page.addView(space(10))
-        page.addView(label("محدودیت نسخه ${BuildConfig.VERSION_NAME}: این نسخه فایل و وضوح عکس را بررسی می‌کند، اما هنوز مدل هوش مصنوعی آموزش‌دیده و بانک تصاویر مرجع ندارد. بنابراین بانکی یا غیربانکی بودن و اصالت سکه را قطعی اعلام نمی‌کند.", 12, 0xFFFFCC80.toInt()))
+        page.addView(label("محدودیت نسخه ${BuildConfig.VERSION_NAME}: این نسخه وضوح عکس را بررسی و وزن و قطر را با بانک مشخصات تاریخی محلی مقایسه می‌کند؛ هنوز مدل بینایی آموزش‌دیده ندارد و از روی عکس بانکی یا غیربانکی بودن و اصالت را تشخیص نمی‌دهد.", 12, 0xFFFFCC80.toInt()))
         page.addView(space(18))
         page.addView(label("گالری طلای نورا", 18, 0xFFC69A35.toInt(), true))
         page.addView(label("شیراز، بازار زرگرها، پاساژ الماس، طبقه منفی ۱، پلاک ۳", 13, 0xFFE0D6C3.toInt()))
@@ -339,18 +339,51 @@ class MainActivity : AppCompatActivity() {
         resultBadge.text = "تصویر دریافت شد — تطبیق مرجع در انتظار مدل معتبر"
         resultBadge.setBackgroundColor(0xFF665522.toInt())
         report.text = buildString {
-            append("گزارش ارزیابی مقدماتی — نسخه ۱.۶\n")
+            append("گزارش ارزیابی مقدماتی — نسخه " + BuildConfig.VERSION_NAME + "\n")
             append("نوع انتخابی: " + selectedType + "\n")
             append("تصویر روی سکه: " + (if (frontPresent) "ثبت شده" else "ثبت نشده") + "\n")
             append("کیفیت تصویر روی سکه: " + imageQuality(frontFile) + "\n")
             append("تصویر پشت سکه: " + (if (backPresent) "ثبت شده" else "ثبت نشده") + "\n")
             append("کیفیت تصویر پشت سکه: " + imageQuality(backFile) + "\n")
             append("وزن واردشده: " + (weight?.let { it.toString() + " گرم" } ?: "ثبت نشده") + "\n")
-            append("قطر واردشده: " + (diameter?.let { it.toString() + " میلی‌متر" } ?: "ثبت نشده") + "\n\n")
-            append("بررسی اولیه باید با عکس روی سکه انجام شود؛ پشت سکه، وزن و قطر فقط اطلاعات تکمیلی‌اند. در این بیلد هنوز مدل بینایی آموزش‌دیده و مجموعه مرجع تأییدشده به برنامه متصل نشده است، بنابراین نتیجه منطبق/مشکوکِ اصالت صادر نمی‌شود. وزن و قطر به‌تنهایی اصالت را ثابت نمی‌کنند.")
+            append("قطر واردشده: " + (diameter?.let { it.toString() + " میلی‌متر" } ?: "ثبت نشده") + "\n")
+            append("\n")
+            append(referenceMeasurementAssessment(weight, diameter))
+            append("\n\n")
+            append("این نسخه از بانک مشخصات تاریخی سکه‌های بهار آزادی استفاده می‌کند. تطبیق وزن و قطر فقط نوع احتمالی سکه را پیشنهاد می‌دهد؛ تشخیص تصویری طرح، بانکی/غیربانکی بودن و اصالت هنوز به مدل بینایی آموزش‌دیده و تصاویر مرجع مجاز و تأییدشده نیاز دارد. وزن و قطر به‌تنهایی اصالت را ثابت نمی‌کنند.")
         }
     }
 
+
+    private fun referenceMeasurementAssessment(weight: Double?, diameter: Double?): String {
+        if (weight == null || diameter == null) {
+            return "بانک مرجع محلی: بارگذاری مشخصات تاریخی موفق. برای پیشنهاد نوع بر اساس اندازه‌ها، وزن و قطر را هر دو وارد کنید؛ این دو فیلد همچنان اختیاری‌اند. تشخیص عکس‌محور در این نسخه فعال نیست."
+        }
+        return try {
+            val json = assets.open("coin_reference_catalog.json").bufferedReader().use { org.json.JSONObject(it.readText()) }
+            val refs = json.getJSONArray("references")
+            val tolerance = json.getJSONObject("measurement_tolerances")
+            val weightTolerance = tolerance.getDouble("weight_g")
+            val diameterTolerance = tolerance.getDouble("diameter_mm")
+            val matches = mutableListOf<String>()
+            for (i in 0 until refs.length()) {
+                val item = refs.getJSONObject(i)
+                if (kotlin.math.abs(weight - item.getDouble("weight_g")) <= weightTolerance &&
+                    kotlin.math.abs(diameter - item.getDouble("diameter_mm")) <= diameterTolerance) {
+                    val candidate = item.getString("denomination") + " (" + item.getString("years") + ")"
+                    if (!matches.contains(candidate)) matches.add(candidate)
+                }
+            }
+            if (matches.isNotEmpty()) {
+                "پیشنهاد بر اساس مشخصات مرجع: " + matches.joinToString("، ") +
+                    "\\nاین فقط تطبیق ابعاد و وزن است و اصالت یا بانکی بودن را تأیید نمی‌کند."
+            } else {
+                "با تلورانس فعلی بانک مرجع، تطبیق هم‌زمان وزن و قطر پیدا نشد. این نتیجه به معنی غیربانکی یا تقلبی بودن نیست؛ خطای اندازه‌گیری، نوع دیگر سکه یا نمونه تاریخی متفاوت هم ممکن است."
+            }
+        } catch (_: Exception) {
+            "خواندن بانک مرجع با خطا روبه‌رو شد؛ فعلاً پیشنهاد اندازه‌ای در دسترس نیست."
+        }
+    }
 
     private fun checkForUpdate() {
         Toast.makeText(this, "در حال بررسی نسخه جدید...", Toast.LENGTH_SHORT).show()
