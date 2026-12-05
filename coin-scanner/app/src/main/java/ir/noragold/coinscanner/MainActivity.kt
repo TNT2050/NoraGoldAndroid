@@ -31,6 +31,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var weightInput: EditText
     private lateinit var diameterInput: EditText
     private lateinit var report: TextView
+    private lateinit var resultBadge: TextView
     private lateinit var photoStatus: TextView
 
     private val cameraPermission = registerForActivityResult(
@@ -121,6 +122,12 @@ class MainActivity : AppCompatActivity() {
 
         page.addView(actionButton("ارزیابی سکه") { evaluate() })
         page.addView(space(12))
+        resultBadge = label("نتیجه تشخیص: هنوز بررسی نشده", 20, 0xFFFFFFFF.toInt(), true)
+        resultBadge.gravity = android.view.Gravity.CENTER
+        resultBadge.setPadding(16, 20, 16, 20)
+        resultBadge.setBackgroundColor(0xFF665522.toInt())
+        page.addView(resultBadge)
+        page.addView(space(10))
         report = label(
             "نتیجه: منتظر ثبت تصویر یا اطلاعات سکه هستیم.",
             14, 0xFFFFFFFF.toInt()
@@ -233,29 +240,60 @@ class MainActivity : AppCompatActivity() {
             })
     }
 
+    private fun parseMeasurement(raw: String): Double? {
+        val normalized = raw.trim()
+            .replace('۰', '0').replace('۱', '1').replace('۲', '2')
+            .replace('۳', '3').replace('۴', '4').replace('۵', '5')
+            .replace('۶', '6').replace('۷', '7').replace('۸', '8')
+            .replace('۹', '9').replace('٫', '.').replace(',', '.')
+        return normalized.toDoubleOrNull()
+    }
+
     private fun evaluate() {
-        val w = weightInput.text.toString().trim()
-        val d = diameterInput.text.toString().trim()
+        val wText = weightInput.text.toString().trim()
+        val dText = diameterInput.text.toString().trim()
+        val w = parseMeasurement(wText)
+        val d = parseMeasurement(dText)
         val hasFront = frontFile != null
         val hasBack = backFile != null
-        report.text = buildString {
-            append("گزارش ارزیابی مقدماتی\n")
-            append("نوع انتخابی: ${coinType.selectedItem}\n")
-            append("تصویر روی سکه: ${if (hasFront) "ثبت شده" else "ثبت نشده"}\n")
-            append("تصویر پشت سکه: ${if (hasBack) "ثبت شده" else "ثبت نشده"}\n")
-            append("وزن: ${if (w.isEmpty()) "ثبت نشده" else "$w گرم"}\n")
-            append("قطر: ${if (d.isEmpty()) "ثبت نشده" else "$d میلی‌متر"}\n\n")
-            when {
-                !hasFront && !hasBack -> append("برای شروع، دست‌کم تصویر یک طرف سکه را با دوربین یا گالری وارد کنید.")
-                hasFront.xor(hasBack) -> {
-                    append("وضعیت: ارزیابی یک‌طرفه و محدود\n")
-                    append("از روی همین تصویر می‌توان فقط ظاهر و نشانه‌های قابل مشاهده را بررسی کرد؛ تشخیص بانکی یا غیربانکی بودن قابل اتکا نیست. برای بررسی کامل‌تر، تصویر طرف دیگر و اندازه‌گیری وزن و قطر را اضافه کنید.")
-                }
-                else -> {
-                    append("وضعیت: پرونده تصویری دوطرفه ثبت شد\n")
-                    append("هر دو طرف برای بررسی ظاهری در دسترس هستند. برای نتیجه معتبرتر، وزن و قطر را هم وارد کنید. این نسخه هنوز مدل هوش مصنوعی و داده مرجع اصالت‌سنج ندارد.")
-                }
+        val selected = coinType.selectedItem.toString()
+        val isFullCoin = selected == "تمام بهار آزادی - طرح امامی" ||
+            selected == "تمام بهار آزادی - طرح قدیم"
+        val measurementsAvailable = w != null && d != null
+        val dimensionsMatch = isFullCoin && measurementsAvailable &&
+            w!! in 8.10..8.17 && d!! in 21.8..22.2
+
+        when {
+            !isFullCoin || !measurementsAvailable -> {
+                resultBadge.text = "نتیجه: نامشخص"
+                resultBadge.setBackgroundColor(0xFF665522.toInt())
             }
+            dimensionsMatch -> {
+                resultBadge.text = "مشخصات اندازه‌ای منطبق ✓"
+                resultBadge.setBackgroundColor(0xFF176B3A.toInt())
+            }
+            else -> {
+                resultBadge.text = "مغایرت اندازه‌ای — مشکوک"
+                resultBadge.setBackgroundColor(0xFF9D2525.toInt())
+            }
+        }
+
+        report.text = buildString {
+            append("گزارش ارزیابی مقدماتی\\n")
+            append("نوع انتخابی: $selected\\n")
+            append("تصویر روی سکه: ${if (hasFront) "ثبت شده" else "ثبت نشده"}\\n")
+            append("تصویر پشت سکه: ${if (hasBack) "ثبت شده" else "ثبت نشده"}\\n")
+            append("وزن: ${if (wText.isEmpty()) "ثبت نشده" else "$wText گرم"}\\n")
+            append("قطر: ${if (dText.isEmpty()) "ثبت نشده" else "$dText میلی‌متر"}\\n\\n")
+            when {
+                !isFullCoin -> append("برای این نوع سکه، محدوده غربالگری در این نسخه تعریف نشده است.")
+                !measurementsAvailable -> append("برای غربالگری اندازه‌ای، وزن و قطر هر دو باید وارد شوند.")
+                dimensionsMatch -> append("وزن و قطر در محدوده غربالگری اولیه قرار دارند؛ این تطبیق اندازه‌ای است و بانکی بودن یا اصالت سکه را ثابت نمی‌کند.")
+                else -> append("حداقل یکی از اندازه‌ها خارج از محدوده غربالگری اولیه است. با ترازوی دقیق و کولیس دوباره اندازه‌گیری کنید.")
+            }
+            append("\\n\\n")
+            append("وضعیت تصاویر: ${if (hasFront && hasBack) "هر دو طرف ثبت شده" else "تصاویر ناقص"}\\n")
+            append("محدودیت: مدل هوش مصنوعی آموزش‌دیده و بانک مرجع تصویری هنوز اضافه نشده؛ بنابراین تشخیص قطعی بانکی یا غیربانکی انجام نمی‌شود.")
         }
     }
 
