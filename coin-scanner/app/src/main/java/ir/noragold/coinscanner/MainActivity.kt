@@ -144,7 +144,7 @@ class MainActivity : AppCompatActivity() {
         page.addView(report)
 
         page.addView(space(10))
-        page.addView(label("نسخه ${BuildConfig.VERSION_NAME}: تحلیل مرز سکه با OpenCV روی گوشی فعال است. تشخیص آموزش‌دیده نوع و طرح و نیز بانکی/غیربانکی بودن هنوز فعال نیست؛ برای آن به تصاویر مرجع تأییدشده نیاز داریم.", 12, 0xFFFFCC80.toInt()))
+        page.addView(label("تحلیل تصویر هر سمت به‌صورت مستقل انجام می‌شود. نتیجه این مرحله بررسی ظاهری است؛ بدون مجموعه تصاویر مرجع تأییدشده، حکم بانکی یا غیربانکی صادر نمی‌شود.", 12, 0xFFFFCC80.toInt()))
         page.addView(space(18))
         page.addView(label("گالری طلای نورا", 18, 0xFFC69A35.toInt(), true))
         page.addView(label("شیراز، بازار زرگرها، پاساژ الماس، طبقه منفی ۱، پلاک ۳", 13, 0xFFE0D6C3.toInt()))
@@ -341,7 +341,8 @@ class MainActivity : AppCompatActivity() {
         val frontSnapshot = frontFile!!
         val backSnapshot = backFile
         Thread {
-            val vision = CoinVisionAnalyzer.analyze(frontSnapshot)
+            val frontVision = CoinVisionAnalyzer.analyze(frontSnapshot)
+            val backVision = backSnapshot?.let { CoinVisionAnalyzer.analyze(it) }
             val frontQuality = imageQuality(frontSnapshot)
             val backQuality = imageQuality(backSnapshot)
             val measurementReport = referenceMeasurementAssessment(weight, diameter)
@@ -350,19 +351,23 @@ class MainActivity : AppCompatActivity() {
                 append("نوع انتخابی: " + selectedType + "\n")
                 append("تصویر روی سکه: ثبت شده\n")
                 append("کیفیت تصویر روی سکه: " + frontQuality + "\n")
-                append("تحلیل بینایی روی گوشی: " + vision.message + "\n")
-                if (vision.detected) append("قطر ظاهری در تصویر: " + String.format(Locale.US, "%.1f", vision.diameterPixels) + " پیکسل؛ بدون مقیاس فیزیکی به میلی‌متر تبدیل نمی‌شود.\n")
+                append("تحلیل تصویری روی سکه: " + frontVision.message + "\n")
+                if (frontVision.detected) append("قطر ظاهری روی سکه: " + String.format(Locale.US, "%.1f", frontVision.diameterPixels) + " پیکسل؛ بدون مقیاس فیزیکی به میلی‌متر تبدیل نمی‌شود.\n")
                 append("تصویر پشت سکه: " + (if (backSnapshot != null) "ثبت شده" else "اختیاری / ثبت نشده") + "\n")
                 append("کیفیت تصویر پشت سکه: " + backQuality + "\n")
+                if (backVision != null) {
+                    append("تحلیل تصویری پشت سکه: " + backVision.message + "\n")
+                    if (backVision.detected) append("قطر ظاهری پشت سکه: " + String.format(Locale.US, "%.1f", backVision.diameterPixels) + " پیکسل؛ بدون مقیاس فیزیکی به میلی‌متر تبدیل نمی‌شود.\n")
+                }
                 append("وزن واردشده: " + (weight?.let { it.toString() + " گرم" } ?: "ثبت نشده") + "\n")
                 append("قطر واردشده: " + (diameter?.let { it.toString() + " میلی‌متر" } ?: "ثبت نشده") + "\n\n")
                 append(measurementReport)
-                append("\n\nتشخیص نوع سکه در این نسخه از روی وزن و در صورت ورود، قطر با بانک مشخصات مرجع انجام می‌شود. تشخیص طرح امامی/قدیم از تصویر و احراز اصالت یا بانکی بودن هنوز فعال نیست.")
+                append("\n\nهر دو سمتِ ثبت‌شده جداگانه از نظر کیفیت فایل و مرز دایره‌ای بررسی شدند. این پردازش، تطبیق نقش و جزئیات ضرب با نمونه بانکی نیست و اصالت یا بانکی بودن را تأیید نمی‌کند. برای آن باید تصاویر مرجع معتبرِ هر نوع و هر سمت گردآوری و مدل اختصاصی آموزش و مستقل اعتبارسنجی شود.")
             }
             runOnUiThread {
                 if (isFinishing || isDestroyed) return@runOnUiThread
-                resultBadge.text = if (vision.detected) "مرز سکه در تصویر شناسایی شد" else "تحلیل تصویری نیاز به عکس بهتر دارد"
-                resultBadge.setBackgroundColor(if (vision.detected) 0xFF315B43.toInt() else 0xFF8A4B20.toInt())
+                resultBadge.text = if (frontVision.detected && (backSnapshot == null || backVision?.detected == true)) "تحلیل اولیه تصویر انجام شد" else "بررسی تصویر ناقص است؛ عکس را واضح‌تر بگیرید"
+                resultBadge.setBackgroundColor(if (frontVision.detected && (backSnapshot == null || backVision?.detected == true)) 0xFF315B43.toInt() else 0xFF8A4B20.toInt())
                 report.text = fullReport
             }
         }.start()
