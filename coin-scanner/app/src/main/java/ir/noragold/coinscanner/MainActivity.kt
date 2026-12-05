@@ -55,7 +55,7 @@ class MainActivity : AppCompatActivity() {
         setContentView(scroll)
 
         page.addView(label("NORA GOLD", 25, 0xFFC69A35.toInt(), true))
-        page.addView(label("COIN SCANNER • نسخه ۱.۰", 14, 0xFFFFFFFF.toInt(), true))
+        page.addView(label("COIN SCANNER • نسخه ۱.۱", 14, 0xFFFFFFFF.toInt(), true))
         page.addView(label("سامانه تصویربرداری و ارزیابی اولیه سکه طلا", 13, 0xFFBDBDBD.toInt()))
         page.addView(space(14))
 
@@ -108,23 +108,32 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun startCamera() {
-        val future = ProcessCameraProvider.getInstance(this)
-        future.addListener({
-            val provider = future.get()
-            val preview = Preview.Builder().build().also {
-                it.setSurfaceProvider(previewView.surfaceProvider)
-            }
-            imageCapture = ImageCapture.Builder()
-                .setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY).build()
-            try {
-                provider.unbindAll()
-                provider.bindToLifecycle(this, CameraSelector.DEFAULT_BACK_CAMERA, preview, imageCapture)
-            } catch (e: Exception) {
-                report.text = "راه‌اندازی دوربین ناموفق بود: ${e.localizedMessage}"
-            }
-        }, ContextCompat.getMainExecutor(this))
+        try {
+            val future = ProcessCameraProvider.getInstance(applicationContext)
+            future.addListener({
+                try {
+                    if (isFinishing || isDestroyed) return@addListener
+                    val provider = future.get()
+                    val preview = Preview.Builder().build().also {
+                        it.setSurfaceProvider(previewView.surfaceProvider)
+                    }
+                    val capture = ImageCapture.Builder()
+                        .setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY)
+                        .build()
+                    provider.unbindAll()
+                    provider.bindToLifecycle(this, CameraSelector.DEFAULT_BACK_CAMERA, preview, capture)
+                    imageCapture = capture
+                    report.text = "دوربین آماده است. تصاویر روی سکه و پشت سکه را ثبت کنید."
+                } catch (e: Exception) {
+                    imageCapture = null
+                    if (::report.isInitialized) report.text = "برنامه اجرا شد، اما دوربین آماده نشد: " + (e.localizedMessage ?: "خطای نامشخص")
+                }
+            }, ContextCompat.getMainExecutor(this))
+        } catch (e: Exception) {
+            imageCapture = null
+            if (::report.isInitialized) report.text = "راه‌اندازی دوربین ممکن نشد: " + (e.localizedMessage ?: "خطای نامشخص")
+        }
     }
-
     private fun takePhoto(front: Boolean) {
         val capture = imageCapture ?: run {
             Toast.makeText(this, "دوربین آماده نیست", Toast.LENGTH_SHORT).show()
