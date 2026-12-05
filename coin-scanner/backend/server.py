@@ -48,6 +48,17 @@ PROMPT = """این تصویر(ها) سکه طلای ایرانی را نشان �
 {"coin_type":"تمام امامی | تمام طرح قدیم | نیم | ربع | گرمی | نامشخص","coin_type_confidence":0.0,"features":[{"name":"نام نشانه","status":"دیده_شد | دیده_نشد | نامشخص","note":"توضیح کوتاه"}],"verdict":"بانکی | احتمال_بانکی | غیربانکی | احتمال_غیربانکی | نامشخص","confidence":0.0,"suggestions":["پیشنهاد برای عکس بهتر یا بررسی بیشتر"]}"""
 
 
+def to_image_block(data: bytes, media_type: str) -> dict:
+    """Convert an uploaded image into the provider-neutral image block."""
+    return {
+        "type": "image",
+        "source": {
+            "media_type": media_type,
+            "data": base64.b64encode(data).decode("ascii"),
+        },
+    }
+
+
 app = FastAPI(title="NORA GOLD Coin Scanner API", version="2.0")
 
 
