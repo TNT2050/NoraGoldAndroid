@@ -6,6 +6,7 @@ on:
     paths:
       - "coin-scanner/**"
       - ".github/workflows/coin-scanner-v1.yml"
+      - "update.json"
   workflow_dispatch:
 
 permissions:
@@ -39,4 +40,4 @@ jobs:
           tag_name: coin-scanner-v1.9-build${{ github.run_number }}
           name: NORA GOLD COIN SCANNER 1.9
           make_latest: true
-          files: coin-scanner/app/build/outputs/apk/debug/NORA-GOLD-COIN-SCANNER-1.8.apk
+          files: coin-scanner/app/build/outputs/apk/debug/NORA-GOLD-COIN-SCANNER-1.9.apk
