@@ -1,6 +1,7 @@
 import base64
 import json
 import os
+from pathlib import Path
 
 import anthropic
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
@@ -201,4 +202,6 @@ async def classify(
     return JSONResponse(result)
 
 
-app.mount("/", StaticFiles(directory="static", html=True), name="static")
+STATIC_DIR = Path(__file__).resolve().parent / "static"
+STATIC_DIR.mkdir(parents=True, exist_ok=True)
+app.mount("/", StaticFiles(directory=str(STATIC_DIR), html=True), name="static")
