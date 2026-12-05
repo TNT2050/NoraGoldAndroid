@@ -3,11 +3,16 @@ plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
 }
+val coinApiBaseUrl = providers.gradleProperty("COIN_API_BASE_URL").orElse("").get()
+
 android {
     namespace = "ir.noragold.coinscanner"
     compileSdk = 35
     buildFeatures {
         buildConfig = true
+    }
+    defaultConfig {
+        buildConfigField("String", "COIN_API_BASE_URL", "\"$coinApiBaseUrl\"")
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -20,8 +25,8 @@ android {
         applicationId = "ir.noragold.coinscanner"
         minSdk = 26
         targetSdk = 35
-        versionCode = 14
-        versionName = "1.13"
+        versionCode = 20
+        versionName = "2.0"
     }
 }
 dependencies {
