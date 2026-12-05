@@ -86,7 +86,7 @@ class MainActivity : AppCompatActivity() {
         setContentView(scroll)
 
         page.addView(label("NORA GOLD", 26, 0xFFC69A35.toInt(), true))
-        page.addView(label("COIN SCANNER • نسخه ۱.۶", 15, 0xFFFFFFFF.toInt(), true))
+        page.addView(label("COIN SCANNER • نسخه ${BuildConfig.VERSION_NAME}", 15, 0xFFFFFFFF.toInt(), true))
         page.addView(label("سامانه تصویربرداری و ارزیابی اولیه سکه طلا", 13, 0xFFBDBDBD.toInt()))
         page.addView(space(12))
 
@@ -144,7 +144,7 @@ class MainActivity : AppCompatActivity() {
         page.addView(report)
 
         page.addView(space(10))
-        page.addView(label("محدودیت نسخه ۱.۶: این نسخه فایل و وضوح عکس را بررسی می‌کند، اما هنوز مدل هوش مصنوعی آموزش‌دیده و بانک تصاویر مرجع ندارد. بنابراین بانکی یا غیربانکی بودن و اصالت سکه را قطعی اعلام نمی‌کند.", 12, 0xFFFFCC80.toInt()))
+        page.addView(label("محدودیت نسخه ${BuildConfig.VERSION_NAME}: این نسخه فایل و وضوح عکس را بررسی می‌کند، اما هنوز مدل هوش مصنوعی آموزش‌دیده و بانک تصاویر مرجع ندارد. بنابراین بانکی یا غیربانکی بودن و اصالت سکه را قطعی اعلام نمی‌کند.", 12, 0xFFFFCC80.toInt()))
         page.addView(space(18))
         page.addView(label("گالری طلای نورا", 18, 0xFFC69A35.toInt(), true))
         page.addView(label("شیراز، بازار زرگرها، پاساژ الماس، طبقه منفی ۱، پلاک ۳", 13, 0xFFE0D6C3.toInt()))
