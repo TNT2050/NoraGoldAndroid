@@ -159,6 +159,11 @@ async def classify(
     except (ValueError, json.JSONDecodeError):
         raise HTTPException(502, "پاسخ مدل قابل پردازش نبود. دوباره تلاش کنید.")
 
+    if not isinstance(result.get("features"), list):
+        result["features"] = []
+    if not isinstance(result.get("suggestions"), list):
+        result["suggestions"] = []
+
     verdict = result.get("verdict", "نامشخص")
     if not has_back:
         if verdict == "بانکی":
@@ -184,11 +189,6 @@ async def classify(
         )
     except (TypeError, ValueError):
         result["coin_type_confidence"] = 0.0
-    if not isinstance(result.get("features"), list):
-        result["features"] = []
-    if not isinstance(result.get("suggestions"), list):
-        result["suggestions"] = []
-
     weight = weight_check(parse_float(expected_weight), parse_float(measured_weight))
     if weight and weight["warning"]:
         result["suggestions"].append(
